@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three Kingdoms Court — Act I</title>
+<style>
+:root{--bg:#171b19;--panel:#222a25;--panel2:#2b352e;--line:#465347;--text:#e8e4d5;--muted:#aeb8a9;--gold:#d7b66b;--green:#91b17b;--red:#cf8270;--blue:#83a9b9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#101512;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font:600 20px Georgia,serif;margin:0;color:#f1dfb1}header small{color:var(--muted)}
+button,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 10px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--gold)}button:disabled{opacity:.4;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;padding:12px;max-width:1600px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px;min-width:0}
+.topstats{display:grid;grid-template-columns:repeat(8,minmax(72px,1fr));gap:6px;margin-bottom:10px}
+.stat{background:#18201b;border:1px solid #344237;border-radius:7px;padding:7px;text-align:center}
+.stat b{display:block;font-size:17px;color:#f0d99e}.stat span{font-size:11px;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;align-items:center}
+#mapwrap{overflow:auto;background:#111713;border-radius:7px;border:1px solid #435143;max-height:70vh;padding:8px}
+#map{display:grid;grid-template-columns:repeat(40,24px);grid-auto-rows:24px;gap:1px;width:max-content;margin:auto;touch-action:pan-x pan-y}
+.tile{width:24px;height:24px;border:1px solid #0002;border-radius:2px;padding:0;position:relative;font-size:13px;display:flex;align-items:center;justify-content:center;color:#182019;box-shadow:inset 0 1px #ffffff12;transition:filter .08s,border-color .08s}.tile:hover{filter:brightness(1.18);z-index:1}
+.grass{background:#6e895d}.fertile{background:#9eaa69}.forest{background:#31533a}.mountain{background:#777a78}.water{background:#477c91}.rock{background:#77746c}.road{background:#b8a77e}.tile.building{border:1px solid #ead09a;box-shadow:inset 0 0 0 2px #5d452d,0 1px 2px #0008;background:linear-gradient(145deg,#c19a62,#8c6943)}.tile.road{background:repeating-linear-gradient(135deg,#b8a77e,#b8a77e 5px,#a9956d 5px,#a9956d 7px)}.tile.forest{background:radial-gradient(circle at 30% 30%,#52764c 0 2px,transparent 3px),#31533a}.tile.fertile{background:repeating-linear-gradient(0deg,#9eaa69,#9eaa69 5px,#aab776 5px,#aab776 7px)}.tile.water{background:repeating-linear-gradient(0deg,#477c91,#477c91 5px,#568da0 6px,#477c91 8px)}.tile.selected{outline:2px solid #f7e3a4;z-index:2}
+.tile .glyph{filter:drop-shadow(0 1px 1px #111);font-size:14px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:8px}
+h2{font:600 16px Georgia,serif;color:#e6d2a0;margin:0 0 8px}
+h3{font-size:13px;margin:12px 0 5px;color:#d8c69b}
+.muted{color:var(--muted)}.small{font-size:12px}.right{display:flex;flex-direction:column;gap:10px}
+.resourcegrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.resource{display:flex;justify-content:space-between;background:#18201b;padding:5px 7px;border-radius:5px;font-size:12px}
+.resource strong{color:#e9d49e;font-variant-numeric:tabular-nums}
+.buildings{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.buildbtn{text-align:left;font-size:12px;min-height:44px}
+.buildbtn.active{border-color:var(--gold);background:#3b3a2b}
+.buildbtn small{display:block;color:var(--muted);font-size:10px}
+#log{height:135px;overflow:auto;background:#171e19;border-radius:6px;padding:7px;font-size:11px;color:#c3cbbd}
+.logline{padding:3px 0;border-bottom:1px solid #2b352e}
+.milestone{padding:7px;border:1px solid #3e4b40;border-radius:6px;margin:5px 0;background:#19211c}
+.feedbackline{padding:6px 0;border-bottom:1px solid #2b352e}.feedbackline b{color:#e4d2a1}.feedbackline:last-child{border:0}
+.milestone.done{border-color:#718b62}.milestone b{display:block;color:#e4d2a1}
+.bar{height:7px;background:#101512;border-radius:10px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#8cae70}
+#inspect{background:#18201b;border-radius:6px;padding:8px;min-height:65px}
+footer{padding:0 12px 14px;color:var(--muted);font-size:11px;max-width:1600px;margin:auto}
+.modalback{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal{background:#242d27;border:1px solid #67745e;border-radius:12px;padding:18px;max-width:650px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 20px 80px #000}
+.modal h2{font-size:21px}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px;margin-top:12px}
+.choice{padding:12px;text-align:left;min-height:120px}.choice strong{display:block;color:#ead5a0;margin-bottom:5px}
+.notice{padding:8px;background:#3a3423;border:1px solid #74613c;border-radius:6px;color:#f1dfb1;margin:7px 0}
+.pathgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.pathcard{border:1px solid #4a594c;background:#1a231d;border-radius:8px;padding:10px}.pathcard h3{margin:0 0 3px;color:#ecd9a8}.pathcard ul{padding-left:17px;margin:5px 0 10px;font-size:12px;color:#cbd2c5}.pathcard li{margin:3px 0}.goodlabel{color:#a9c98e;font-size:12px}.costlabel{color:#d9a18d;font-size:12px}
+@media(max-width:600px){.pathgrid{grid-template-columns:1fr}}
+@media(max-width:900px){main{grid-template-columns:1fr}.topstats{grid-template-columns:repeat(4,1fr)}#mapwrap{max-height:55vh}.right{display:grid;grid-template-columns:1fr 1fr}.right .wide{grid-column:1/-1}}
+@media(max-width:560px){header{align-items:flex-start;flex-direction:column}.right{display:flex}.topstats{grid-template-columns:repeat(4,1fr)}#map{grid-template-columns:repeat(40,20px);grid-auto-rows:20px}.tile{width:20px;height:20px;font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Three Kingdoms Court</h1><small>Act I · A settlement finds its place in the world</small></div>
+ <div class="toolbar" style="margin:0">
+  <button id="pauseBtn">Pause</button><button id="speedBtn">Speed ×1</button>
+  <button id="saveBtn">Save</button><button id="loadBtn">Load</button><button id="newBtn">New settlement</button>
+ </div>
+</header>
+<main>
+<section>
+ <div class="topstats" id="stats"></div>
+ <div class="panel">
+  <div class="toolbar">
+   <b style="color:var(--gold)">Build:</b>
+   <span class="muted small">Choose a structure, then select a suitable tile.</span>
+   <button id="cancelBuild">Cancel</button>
+   <span id="buildStatus" class="small muted"></span>
+  </div>
+  <div class="buildings" id="buildings"></div>
+  <div style="height:9px"></div>
+  <div id="mapwrap"><div id="map" aria-label="Settlement map"></div></div>
+  <div class="legend"><span>🟩 Grass</span><span>🌾 Fertile</span><span>🌲 Forest</span><span>⛰ Mountain</span><span>💧 Water</span><span>🪨 Rock</span><span>🛣 Road</span></div><div class="notice small"><b>Getting started:</b> Build a woodcutter for timber, add farms before expanding housing, and use the terrain to place quarries and mines. Select a building, then select a tile. Press Escape to close the political preview.</div>
+ </div>
+ <div class="panel" style="margin-top:10px">
+  <h2>Settlement record</h2><div id="log"></div>
+ </div>
+</section>
+<aside class="right">
+ <div class="panel">
+  <h2>Resources & stores</h2><div class="resourcegrid" id="resources"></div>
+  <h3>Settlement condition</h3><div id="condition" class="small"></div>
+  <h3>Horse society</h3><div id="horses" class="small"></div>
+ </div>
+ <div class="panel">
+  <h2>Why is my settlement changing?</h2><div id="feedback" class="small muted">The first report will appear after the next simulation day.</div>
+ </div>
+ <div class="panel">
+  <h2>Selected tile</h2><div id="inspect" class="small">Select a tile to inspect it.</div>
+  <h3>Construction & research</h3><div id="actions" class="small muted">Choose a building to begin construction.</div>
+ </div>
+ <div class="panel wide">
+  <h2>Milestones</h2><div id="milestones"></div>
+  <h3>Political horizon</h3><div id="politics" class="small muted">The kingdoms are distant powers. Their terms can be studied, but no allegiance can be chosen in Act I.</div><button id="viewPolitics" style="margin-top:8px;width:100%">View political futures</button>
+ </div>
+ <div class="panel wide">
+  <h2>Technology</h2><div id="tech" class="small"></div>
+ </div>
+</aside>
+</main>
+<footer>Act I prototype v0.3 · Time advances in simulation days. Pause, change speed, and save locally in this browser. Political alignment is preview-only until Act II.</footer>
+<div class="modalback" id="modalback"><div class="modal" id="modal"></div></div>
+<script>
+(()=>{
+const W=40,H=40;
+const defs={
+ road:{name:"Road",icon:"🛣",cost:{timber:1},desc:"Marks the settlement road network; travel and logistics effects are planned for a later pass.",kind:"road"},
+ hut:{name:"Cottage",icon:"🏠",cost:{timber:12},desc:"Housing for 5 residents.",kind:"house",capacity:5},
+ longhouse:{name:"Longhouse",icon:"🏡",cost:{timber:28,stone:8},desc:"Housing for 14 residents.",kind:"house",capacity:14,tech:"carpentry"},
+ farm:{name:"Farmstead",icon:"🌾",cost:{timber:18},desc:"Produces food and grain; fertile ground improves output.",kind:"farm"},
+ pasture:{name:"Pasture",icon:"🐑",cost:{timber:15},desc:"Produces hay and oats for livestock.",kind:"pasture"},
+ woodcutter:{name:"Woodcutter",icon:"🪓",cost:{timber:10},desc:"Produces timber; nearby woodland improves output.",kind:"wood"},
+ quarry:{name:"Quarry",icon:"⛏",cost:{timber:12},desc:"Extracts stone from rocky or mountain ground.",kind:"stone",tech:"masonry"},
+ mine:{name:"Iron mine",icon:"⚒",cost:{timber:18,tools:2},desc:"Extracts iron from mountain and rocky deposits.",kind:"mine",tech:"masonry"},
+ well:{name:"Well",icon:"🪣",cost:{timber:8,stone:3},desc:"Improves public health and resilience.",kind:"well"},
+ market:{name:"Market",icon:"🏪",cost:{timber:25,stone:8},desc:"Improves trade, prosperity and tax income.",kind:"market",tech:"trade"},
+ stable:{name:"Stable",icon:"🐎",cost:{timber:30},desc:"Houses 12 horses. Horses need feed and care.",kind:"stable",capacity:12,tech:"horsemanship"},
+ blacksmith:{name:"Blacksmith",icon:"⚒️",cost:{timber:20,stone:10,iron:5},desc:"Turns iron and charcoal into tools and armaments.",kind:"smith",tech:"ironworking"},
+ charcoal:{name:"Charcoal burner",icon:"🔥",cost:{timber:12},desc:"Produces charcoal from timber.",kind:"charcoal",tech:"forestry"},
+ school:{name:"School",icon:"📚",cost:{timber:35,stone:15},desc:"Generates knowledge for research.",kind:"school"},
+ tavern:{name:"Tavern",icon:"🍺",cost:{timber:25,stone:5},desc:"Improves morale and local commerce.",kind:"tavern",tech:"trade"},
+ general:{name:"General store",icon:"🧺",cost:{timber:22,stone:5},desc:"Improves household access to goods.",kind:"general",tech:"trade"},
+ armorer:{name:"Armorer",icon:"🛡️",cost:{timber:25,stone:12,iron:8},desc:"Produces armor for future military obligations.",kind:"armorer",tech:"ironworking"},
+ granary:{name:"Granary",icon:"🌽",cost:{timber:18,stone:4},desc:"Reduces food spoilage and improves storage.",kind:"granary",tech:"agriculture"},
+ tailor:{name:"Weaver",icon:"🧵",cost:{timber:20},desc:"Turns grain into cloth and clothing materials.",kind:"weaver",tech:"textiles"}
+};
+const techs={
+ agriculture:{name:"Crop Rotation",cost:35,desc:"Farm food and grain output increase by 25%."},
+ forestry:{name:"Managed Forestry",cost:30,desc:"Woodcutters produce more timber."},
+ masonry:{name:"Stoneworking",cost:40,desc:"Unlocks durable buildings and quarries."},
+ carpentry:{name:"Advanced Carpentry",cost:45,desc:"Unlocks longhouses."},
+ trade:{name:"Market Charter",cost:55,desc:"Unlocks markets, taverns and general stores."},
+ horsemanship:{name:"Horsemanship",cost:60,desc:"Unlocks stables and improves horse care."},
+ ironworking:{name:"Ironworking",cost:75,desc:"Unlocks blacksmiths and armorers."},
+ literacy:{name:"Literacy",cost:55,desc:"Improves knowledge generation from schools by 25%."},
+ textiles:{name:"Textile Craft",cost:65,desc:"Unlocks weavers and clothing production."}
+};
+const baseRes={food:90,timber:100,stone:35,iron:12,grain:20,oats:15,hay:20,charcoal:0,tools:0,arms:0,armor:0,cloth:0,coins:45,manure:0};
+let s,selected=null,build=null,paused=false,speed=1,interval=null,logs=[],lastFeedback=[];
+const $=id=>document.getElementById(id);
+const mapTileEls=[];
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function makeState(){
+ let tiles=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  let r=Math.random(),type="grass";
+  if(r<.11)type="forest";else if(r<.17)type="fertile";else if(r<.22)type="mountain";else if(r<.25)type="rock";else if(r<.29)type="water";
+  tiles.push({x,y,type,building:null});
+ }
+ // Clear a central starting area and seed fertile/forest/stone nearby.
+ for(let y=17;y<23;y++)for(let x=17;x<23;x++){let t=tiles[y*W+x];t.type=(Math.random()<.35?"fertile":"grass")}
+ tiles[19*W+18].building="well";tiles[19*W+19].building="hut";tiles[20*W+19].building="farm";tiles[20*W+18].building="pasture";tiles[18*W+19].building="hut";
+ return {day:1,year:1,pop:8,workers:5,jobs:3,laborEfficiency:1,happiness:65,health:75,prosperity:8,resources:{...baseRes},tiles,buildings:{well:1,hut:2,farm:1,pasture:1},tech:{},knowledge:0,horseCount:2,horseCapacity:2,horseDemand:0,horseHealth:80,unrest:0,foodShortage:0,kingdom:null,independent:false,politicalReady:false,stage:0,history:[],tax:0,trade:0};
+}
+function log(msg){logs.unshift(`Day ${s.day}: ${msg}`);logs=logs.slice(0,80);$("log").innerHTML=logs.map(x=>`<div class="logline">${x}</div>`).join("")}
+function count(kind){return s.buildings[kind]||0}
+function res(k,n=0){return Math.floor(s.resources[k]||0)}
+function canPay(cost){return Object.entries(cost).every(([k,v])=>res(k)>=v)}
+function pay(cost){for(let [k,v] of Object.entries(cost))s.resources[k]-=v}
+function neighbors(tile,fn){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;let x=tile.x+dx,y=tile.y+dy;if(x>=0&&x<W&&y>=0&&y<H)fn(s.tiles[y*W+x])}}
+function tileAt(x,y){return s.tiles[y*W+x]}
+function hasNearbyTerrain(tile,type){let found=false;neighbors(tile,t=>{if(t.type===type)found=true});return found}
+function suitable(def,t){
+ if(t.building)return false;
+ if(t.type==="water")return false;
+ if(t.type==="mountain"&&!['stone','mine'].includes(def.kind))return false;
+ if(def.kind==="farm"&&t.type!=="fertile"&&t.type!=="grass")return false;
+ if(def.kind==="wood"&&!["forest","grass"].includes(t.type))return false;
+ if((def.kind==="stone"||def.kind==="mine")&&!["rock","mountain"].includes(t.type))return false;
+ if(def.kind==="pasture"&&!["grass","fertile"].includes(t.type))return false;
+ if(def.kind==="charcoal"&&t.type==="water")return false;
+ return true;
+}
+function buildOn(t){
+ if(!build)return;
+ const d=defs[build];if(!d)return;
+ if(!suitable(d,t)){log("That site is unsuitable for this structure.");return}
+ if(d.tech&&!s.tech[d.tech]){log("Research "+techs[d.tech].name+" first.");return}
+ if(!canPay(d.cost)){log("Not enough resources to build "+d.name+".");return}
+ pay(d.cost);t.building=build;s.buildings[build]=(s.buildings[build]||0)+1;
+ log(d.name+" completed.");build=null;render();
+}
+function renderMap(){
+ const map=$("map");
+ // Reuse the map buttons between simulation updates; repaint only changed tiles.
+ if(mapTileEls.length!==s.tiles.length){
+  map.innerHTML="";mapTileEls.length=0;
+  s.tiles.forEach((t,index)=>{
+   const el=document.createElement("button");el.type="button";el.className="tile";
+   el.setAttribute("aria-label",`Tile ${t.x+1}, ${t.y+1}`);
+   el.onclick=()=>{const tile=s.tiles[index];if(build)buildOn(tile);else{selected=tile;renderMap();renderInspect()}};
+   mapTileEls.push(el);map.appendChild(el);
+  });
+ }
+ const selectedIndex=selected?selected.y*W+selected.x:-1;
+ s.tiles.forEach((t,index)=>{
+  const el=mapTileEls[index],b=defs[t.building],tileKey=t.type+":"+(t.building||"");
+  if(el.dataset.tileKey!==tileKey){
+   el.dataset.tileKey=tileKey;
+   el.className="tile "+t.type+(t.building?" building building-"+t.building:"");
+   el.title=`${t.x+1}, ${t.y+1} · ${t.type}${b?" · "+b.name:""}`;
+   el.innerHTML=b?`<span class="glyph">${b.icon}</span>`:(t.type==="forest"?"🌲":t.type==="mountain"?"⛰":t.type==="water"?"≈":t.type==="rock"?"◈":"");
+  }
+  const shouldSelect=index===selectedIndex;
+  if(el.classList.contains("selected")!==shouldSelect)el.classList.toggle("selected",shouldSelect);
+ });
+}
+function renderStats(){
+ const stats=[["Population",s.pop],["Happiness",Math.round(s.happiness)+"%"],["Health",Math.round(s.health)+"%"],["Prosperity",Math.round(s.prosperity)],["Knowledge",Math.floor(s.knowledge)],["Horses",s.horseCount],["Day",s.day],["Year",s.year]];
+ $("stats").innerHTML=stats.map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join("");
+}
+function renderResources(){
+ const names={food:"Food",timber:"Timber",stone:"Stone",iron:"Iron",grain:"Grain",oats:"Oats",hay:"Hay",charcoal:"Charcoal",tools:"Tools",arms:"Weapons",armor:"Armor",cloth:"Cloth",coins:"Coins",manure:"Manure"};
+ $("resources").innerHTML=Object.entries(names).map(([k,n])=>`<div class="resource"><span>${n}</span><strong>${res(k)}</strong></div>`).join("");
+ let housing=(s.buildings.hut||0)*5+(s.buildings.longhouse||0)*14;
+ let jobs=s.jobs||0,workers=s.workers||Math.floor(s.pop*.65),labor=Math.round((s.laborEfficiency??1)*100);
+ $("condition").innerHTML=`Housing: ${s.pop}/${housing} · Labor: ${workers}/${jobs} workers (${labor}% staffed)<br>Food security: ${s.foodShortage?"<span style='color:var(--red)'>Under pressure</span>":"Stable"}<br>Unrest: ${Math.round(s.unrest)}% · Tax income: ${s.tax.toFixed(1)}/day`;
+ let cap=2+(s.buildings.stable||0)*12;
+ $("horses").innerHTML=`Ownership: <b>${s.horseCount}</b> horses · Sheltered capacity: ${cap}<br>Household demand: ${s.pop} (long-term design target: one horse per resident)<br>Feed reserve: ${res("oats")} oats / ${res("hay")} hay<br>Health: ${Math.round(s.horseHealth)}% · Manure stock: ${res("manure")}<br><span class="muted">The starting yard shelters two horses; each stable adds 12 spaces. Horses require feed, shelter, care and waste handling. The long-term household target is one horse per resident.</span>`;
+}
+function renderBuilds(){
+ $("buildings").innerHTML=Object.entries(defs).map(([k,d])=>{
+  let locked=d.tech&&!s.tech[d.tech],cost=Object.entries(d.cost).map(([r,v])=>`${v} ${r}`).join(", ");
+  return `<button class="buildbtn ${build===k?"active":""}" data-k="${k}" ${locked?"disabled":""}>${d.icon} ${d.name}<small>${locked?"Requires "+techs[d.tech].name:cost}</small></button>`;
+ }).join("");
+ document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{build=b.dataset.k;$("buildStatus").textContent="Place "+defs[build].name+" on the map";renderBuilds();});
+}
+function buildingContext(tile,d){
+ if(!d)return "No structure here. This tile is available for construction if the selected building permits this terrain.";
+ const near={forest:hasNearbyTerrain(tile,"forest"),fertile:hasNearbyTerrain(tile,"fertile"),rock:hasNearbyTerrain(tile,"rock"),mountain:hasNearbyTerrain(tile,"mountain"),water:hasNearbyTerrain(tile,"water")};
+ const laborNeed={farm:2,pasture:1,woodcutter:2,quarry:2,mine:3,blacksmith:2,school:1,market:1,stable:1,tavern:1,general:1,armorer:2,charcoal:1,granary:1,tailor:1};
+ const need=laborNeed[tile.building]||0,staff=Math.round((s.laborEfficiency??1)*100);
+ let lines=[];
+ if(tile.building==="farm") lines.push(tile.type==="fertile"?"Site advantage: fertile ground increases this farm's existing output." : "Site: ordinary ground; fertile ground produces more here.");
+ if(tile.building==="woodcutter") lines.push(tile.type==="forest"?"Site advantage: adjacent woodland improves this woodcutter's output." : "Site limitation: no adjacent woodland; this site uses the lower timber output.");
+ if(tile.building==="quarry"||tile.building==="mine") lines.push(tile.type==="mountain"?"Site advantage: mountain terrain gives this extraction building its higher current output." : "Site: rocky ground; mountain sites yield more from this extraction building.");
+ if(tile.building==="pasture") lines.push("Pastures produce hay and oats; their current output is not terrain-modified.");
+ if(tile.building==="well") lines.push("Settlement effect: wells contribute to public health wherever placed; no proximity bonus is currently modeled.");
+ if(tile.building==="market") lines.push("Settlement effect: markets generate trade and coin; no road or nearby-house bonus is currently modeled.");
+ if(tile.building==="stable") lines.push("Settlement effect: adds 12 sheltered horse spaces; feed and care are handled by the settlement system.");
+ const staffed=s.laborEfficiency??1;
+ const one=(n)=>Number(n.toFixed(1));
+ if(tile.building==="farm"){
+  const out=(tile.type==="fertile"?8.6:7.2)*staffed*(s.tech.agriculture?1.25:1);
+  lines.push(`Current estimated output: ${one(out)} food and ${one((tile.type==="fertile"?1.35:1.1)*staffed)} grain per day before household consumption.`);
+  lines.push("Production chain: farm output is reduced when the available workforce cannot staff all jobs.");
+ }
+ if(tile.building==="woodcutter"){
+  const out=(tile.type==="forest"?3:near.forest?2.6:2.2)*staffed*(s.tech.forestry?1.25:1);
+  lines.push(`Current estimated output: ${one(out)} timber per day. Woodland on-site or adjacent raises output.`);
+ }
+ if(tile.building==="quarry")lines.push(`Current estimated output: ${one((tile.type==="mountain"?1.8:1.4)*staffed)} stone per day.`);
+ if(tile.building==="mine")lines.push(`Current estimated output: ${one((tile.type==="mountain"?1:.8)*staffed)} iron per day.`);
+ if(tile.building==="pasture")lines.push(`Current estimated output: ${one(1.5*staffed)} oats and ${one(2*staffed)} hay per day.`);
+ if(tile.building==="school")lines.push(`Current estimated output: ${one(1.5*staffed*(s.tech.literacy?1.25:1))} knowledge per day.`);
+ if(tile.building==="market")lines.push(`Current estimated output: ${one(.8*staffed)} trade and ${one(1.3*staffed)} coins per day, plus the settlement's general tax income.`);
+ if(tile.building==="charcoal")lines.push(`Current process: consumes up to ${one(.8*staffed)} timber and converts it into charcoal each day.`);
+ if(tile.building==="blacksmith")lines.push("Production chain: consumes iron and charcoal to make tools and weapons; production stops when either input is missing.");
+ if(tile.building==="armorer")lines.push("Production chain: consumes iron and charcoal to make armor; production stops when either input is missing.");
+ if(tile.building==="tailor")lines.push("Production chain: consumes grain to make cloth; production stops when grain is unavailable.");
+ if(need)lines.push(`Labor: ${need} worker${need===1?"":"s"} required per building; current settlement staffing is ${staff}%.`);
+ else lines.push("Labor: this structure has no direct worker requirement in the current simulation model.");
+ const nearby=[]; if(near.forest)nearby.push("woodland");if(near.fertile)nearby.push("fertile land");if(near.rock)nearby.push("rock");if(near.mountain)nearby.push("mountains");if(near.water)nearby.push("water");
+ lines.push("Nearby terrain: "+(nearby.length?nearby.join(", "):"no special terrain within one tile")+".");
+ return lines.join("<br>");
+}
+function renderInspect(){
+ if(!selected){$("inspect").textContent="Select a tile to inspect its terrain, building role and local conditions.";$ ("actions").textContent="Choose a building from the construction palette.";return}
+ const d=defs[selected.building];
+ $("inspect").innerHTML=`<b>${d?d.name:"Open site"}</b><br>Coordinates: ${selected.x+1}, ${selected.y+1}<br>Terrain: ${selected.type}<br>Structure: ${d?d.name:"None"}<br>${d?d.desc:"Available for construction if suitable."}<hr style="border-color:#344237">${buildingContext(selected,d)}`;
+ $("actions").textContent=d?`${d.name} · ${d.desc}`:"Choose a building from the construction palette.";
+}
+function renderMilestones(){
+ let m=[
+  ["A place to call home",s.pop>=15,`Grow to 15 residents (${s.pop}/15).`],
+  ["A dependable food supply",s.resources.food>=120&&s.pop>=15,"Maintain at least 120 food and a population of 15."],
+  ["A working settlement",count("woodcutter")>=1&&count("market")>=1,"Establish local production and a marketplace."],
+  ["Craft and commerce",count("blacksmith")>=1&&res("tools")>=8,"Establish metalworking and stock 8 tools."],
+  ["A seat of learning",count("school")>=1&&s.knowledge>=40,"Build a school and accumulate 40 knowledge."],
+  ["Horses in everyday life",s.horseCount>=Math.min(s.pop,Math.max(8,Math.floor(s.pop*.5)))&&count("stable")>=1,"Build stable capacity and expand household horse ownership."],
+  ["Arms for the frontier",res("arms")>=12&&res("armor")>=6,"Establish a modest reserve of weapons and armor."],
+  ["A settlement with a future",s.pop>=30&&s.prosperity>=25&&s.happiness>=55,"Reach 30 residents, 25 prosperity and 55% happiness."]
+ ];
+ $("milestones").innerHTML=m.map(([n,ok,d])=>`<div class="milestone ${ok?"done":""}"><b>${ok?"✓":"○"} ${n}</b><span class="muted">${d}</span></div>`).join("");
+ s.politicalReady=m.every(x=>x[1]);
+ $("politics").textContent="Political futures are visible for planning only. Act I has no allegiance, treaty, or independence decision; those interactions begin in Act II.";
+}
+function renderTech(){
+ $("tech").innerHTML=`Knowledge: <b>${Math.floor(s.knowledge)}</b><br><span class="muted">Research is generated by the School. Select a technology:</span><div class="buildings" style="margin-top:7px">${Object.entries(techs).map(([k,t])=>`<button class="buildbtn" data-tech="${k}" ${s.tech[k]||s.knowledge<t.cost?"disabled":""}>${s.tech[k]?"✓ ":""}${t.name}<small>${s.tech[k]?"Researched":t.cost+" knowledge · "+t.desc}</small></button>`).join("")}</div>`;
+ document.querySelectorAll("[data-tech]").forEach(b=>b.onclick=()=>{let k=b.dataset.tech,t=techs[k];if(!s.tech[k]&&s.knowledge>=t.cost){s.knowledge-=t.cost;s.tech[k]=true;log("Research completed: "+t.name+".");render()}});
+}
+function renderFeedback(){
+ const el=$("feedback");
+ if(!lastFeedback.length){el.textContent="The first report will appear after the next simulation day.";return}
+ el.innerHTML=lastFeedback.map(x=>`<div class="feedbackline">${x}</div>`).join("");
+}
+function render(){renderStats();renderResources();renderBuilds();renderMap();renderInspect();renderFeedback();renderMilestones();renderTech();$("buildStatus").textContent=build?"Placing: "+defs[build].name:""}
+function production(){
+ let r=s.resources, b=s.buildings, food=0;
+ const before={food:r.food,happiness:s.happiness,health:s.health,prosperity:s.prosperity,pop:s.pop,coins:r.coins};
+ // A first-pass labor model: adults staff essential services and production buildings.
+ const laborNeed={farm:2,pasture:1,woodcutter:2,quarry:2,mine:3,blacksmith:2,school:1,market:1,stable:1,tavern:1,general:1,armorer:2,charcoal:1,granary:1,tailor:1};
+ s.workers=Math.floor(s.pop*.65);
+ s.jobs=Object.entries(laborNeed).reduce((sum,[key,need])=>sum+(b[key]||0)*need,0);
+ const labor=Math.min(1,s.workers/Math.max(1,s.jobs));
+ s.laborEfficiency=labor;
+ const farms=s.tiles.filter(t=>t.building==="farm");
+ const farmOutput=farms.reduce((sum,t)=>sum+(t.type==="fertile"?8.6:7.2),0);
+ food+=farmOutput*labor*(s.tech.agriculture?1.25:1);
+ r.grain+=farms.reduce((sum,t)=>sum+(t.type==="fertile"?1.35:1.1),0)*labor;
+ // Local terrain matters: woodland supports woodcutters, while mountains favor extraction.
+ const cutters=s.tiles.filter(t=>t.building==="woodcutter");
+ const woodOutput=cutters.reduce((sum,t)=>sum+(t.type==="forest"?3.0:hasNearbyTerrain(t,"forest")?2.6:2.2),0);
+ r.timber+=woodOutput*labor*(s.tech.forestry?1.25:1);
+ const quarries=s.tiles.filter(t=>t.building==="quarry");
+ const mines=s.tiles.filter(t=>t.building==="mine");
+ r.stone+=quarries.reduce((sum,t)=>sum+(t.type==="mountain"?1.8:1.4),0)*labor;
+ r.iron+=mines.reduce((sum,t)=>sum+(t.type==="mountain"?1.0:.8),0)*labor;
+ r.oats+=(b.pasture||0)*1.5*labor;r.hay+=(b.pasture||0)*2*labor;
+ let charcoalInput=Math.min((b.charcoal||0)*.8*labor,r.timber);
+ r.timber-=charcoalInput;r.charcoal+=charcoalInput*1.25;
+ if((b.blacksmith||0)>0&&r.iron>0&&r.charcoal>0){let n=Math.min((b.blacksmith||0)*.35*labor,r.iron,r.charcoal);r.iron-=n;r.charcoal-=n;r.tools+=n*1.1;r.arms+=n*.45}
+ if((b.armorer||0)>0&&r.iron>0&&r.charcoal>0){let n=Math.min((b.armorer||0)*.3*labor,r.iron,r.charcoal);r.iron-=n;r.charcoal-=n;r.armor+=n*.7}
+ if((b.tailor||0)>0){let n=Math.min((b.tailor||0)*.6*labor,r.grain);r.grain-=n;r.cloth+=n*.6}
+ if((b.school||0)>0)s.knowledge+=(b.school||0)*1.5*labor*(s.tech.literacy?1.25:1);
+ if((b.market||0)>0){s.trade=(b.market||0)*.8*labor;r.coins+=(b.market||0)*1.3*labor}
+ if((b.tavern||0)>0)s.happiness+=.15*(b.tavern||0)*labor;
+ if((b.general||0)>0)s.prosperity+=.08*(b.general||0)*labor;
+ // Farm and well health benefits; granaries reduce spoilage.
+ let consumption=s.pop*.72;
+ r.food+=food-consumption;
+ if((b.granary||0)>0)r.food+=.3*(b.granary||0);
+ // Small storage losses make granaries useful without making early food management punitive.
+ r.food-=Math.max(0,r.food)*(.0015/(1+(b.granary||0)*.8));
+ if(r.food<0){s.foodShortage++;s.happiness-=1.1;s.health-=.8;s.unrest+=1.1;r.food=0}else{s.foodShortage=0;s.happiness+=.12;s.health+=.06}
+ // Wells provide a modest, cumulative public-health benefit.
+ s.health+=Math.min(.18,(b.well||0)*.06);
+ // Population grows when housing, food, health and happiness support it.
+ let housing=(b.hut||0)*5+(b.longhouse||0)*14;
+ if(s.pop<housing&&r.food>35&&s.happiness>48&&s.health>45&&s.day%4===0){s.pop++;log("New residents arrive. Population is now "+s.pop+".")}
+ // horse ownership gradually becomes a social expectation as prosperity increases.
+ let desired=s.pop;
+ s.horseDemand=desired;s.horseCapacity=2+(b.stable||0)*12;
+ if(s.horseCount<desired&&s.horseCapacity>s.horseCount&&r.coins>18&&r.oats>5&&s.day%8===0){s.horseCount++;r.coins-=8;log("A household acquired a horse.")}
+ let feed=s.horseCount*.12;
+ if(r.oats+r.hay>=feed){let take=Math.min(r.oats,feed);r.oats-=take;r.hay-=feed-take;s.horseHealth=Math.min(100,s.horseHealth+.1);r.manure+=s.horseCount*.08}
+ else{s.horseHealth-=1.2;s.happiness-=.2;if(s.horseHealth<35&&s.day%10===0&&s.horseCount>0){s.horseCount--;log("A poorly maintained horse was lost. Feed and shelter matter.")}}
+ if(s.horseCount>s.horseCapacity){s.horseHealth-=.8;s.unrest+=.3;s.happiness-=.12}
+ s.horseHealth=Math.max(0,Math.min(100,s.horseHealth));
+ // Horse manure can be spread back into farms as fertility, represented as food productivity.
+ if(r.manure>=10&&b.farm){r.manure-=10;r.food+=.4*(b.farm||0)}
+ // Taxes, trade, and general economic health.
+ let tax=(s.pop*.12)+((b.market||0)*.7+(b.general||0)*.35)*labor;r.coins+=tax;s.tax=tax;
+ s.prosperity=Math.max(0,Math.min(100,s.prosperity+(s.trade*.05)+(r.food>50?.08:-.2)+(s.happiness>65?.04:0)));
+ s.happiness=Math.max(0,Math.min(100,s.happiness));s.health=Math.max(0,Math.min(100,s.health));s.unrest=Math.max(0,Math.min(100,s.unrest-.08));
+ // Resource caps / spoilage
+ r.food=Math.min(999,r.food);r.timber=Math.min(999,r.timber);r.stone=Math.min(999,r.stone);r.grain=Math.min(999,r.grain);
+ if(s.day>1&&(s.day-1)%30===0){s.year++;log("A year has passed. The settlement enters year "+s.year+".")}
+ const delta=(a,z)=>Math.round((z-a)*10)/10;
+ const foodDelta=delta(before.food,r.food),happyDelta=delta(before.happiness,s.happiness),healthDelta=delta(before.health,s.health),prosDelta=delta(before.prosperity,s.prosperity);
+ lastFeedback=[];
+ lastFeedback.push(`<b>Food:</b> farms produced about ${food.toFixed(1)} before consumption; residents consumed ${(s.pop*.72).toFixed(1)}. Net stock change: ${foodDelta>0?"+":""}${foodDelta}. ${foodDelta<0?"The food reserve is shrinking; food shortage reduces health and happiness.":"The current food balance is positive after storage losses."}`);
+ lastFeedback.push(`<b>Labor:</b> ${s.workers} available workers for ${s.jobs} assigned jobs; production is operating at ${Math.round(labor*100)}% staffing. Short staffing reduces most production and service effects.`);
+ lastFeedback.push(`<b>Happiness:</b> ${happyDelta>=0?"+":""}${happyDelta} this day. ${s.foodShortage?"Food shortage is applying a morale penalty.":"Food security provides a small positive effect."} ${b.tavern?"Taverns add a morale benefit when staffed.":"No tavern morale contribution is active."}`);
+ lastFeedback.push(`<b>Health:</b> ${healthDelta>=0?"+":""}${healthDelta} this day. ${b.well?"Wells add a small public-health benefit.":"No well health benefit is active."} ${s.foodShortage?"Food shortage is also reducing health.":"Food is currently not applying a shortage penalty."}`);
+ lastFeedback.push(`<b>Prosperity:</b> ${prosDelta>=0?"+":""}${prosDelta} this day. ${s.trade?"Market trade contributes to growth.":"No market trade contribution is active."} Food reserves and happiness also influence the daily change.`);
+ lastFeedback.push(`<b>Population:</b> ${s.pop} residents; housing capacity is ${(b.hut||0)*5+(b.longhouse||0)*14}. Growth requires spare housing, food above 35, happiness above 48 and health above 45.`);
+ lastFeedback.push(`<b>Coins:</b> ${delta(before.coins,r.coins)>=0?"+":""}${delta(before.coins,r.coins)} this day from settlement taxes and trade, before any other spending.`);
+}
+function tick(){if(paused)return;s.day++;production();if(s.day%2===0)render();if(s.health<=0||s.happiness<=0){paused=true;$("pauseBtn").textContent="Resume";log("The settlement is in crisis. Stabilize food, health and morale before continuing.")}}
+function showPolitics(){
+ const modal=$("modal"),back=$("modalback");
+ const paths=[
+  {name:"Kingdom of the Crown",tone:"Administration, law and infrastructure",good:["−10% civic building material costs","+15% local coin-tax collection","Royal protection and road projects in Act II"],cost:["−10% of coin income paid as a royal levy","Mandatory labor or material contributions for royal projects","Less freedom to ignore royal policy"]},
+  {name:"Kingdom of the Vale",tone:"Agriculture, fertile land and horse culture",good:["+20% farm and pasture output","−15% horse-feed consumption","Better access to horse breeding and rural markets"],cost:["Annual grain contribution equal to 8% of stored grain","Higher expectations for horse ownership and rural labor","Seasonal obligations may interrupt local production"]},
+  {name:"Kingdom of the Forge",tone:"Mining, craft production and armaments",good:["+20% mining and metalworking output","−10% material cost for industrial buildings","Better access to specialist markets and workshops"],cost:["Annual contribution of 8% of stored iron and weapons","Military supply obligations and production quotas","Industrial growth can strain food, housing and labor"]},
+  {name:"Independence",tone:"Autonomy without a royal patron",good:["No royal levy or imposed kingdom policy","Full control over local priorities and trade agreements","Freedom to balance prosperity, defense and diplomacy independently"],cost:["+15% security and diplomatic upkeep","No guaranteed royal protection or subsidies","Trade access and political recognition may be harder to secure"]}
+ ];
+ modal.innerHTML=`<h2>Political futures · Act II preview</h2><p>Three kingdoms are competing for influence around your settlement. These are strategic previews, not active choices. The figures below are draft balance targets, not final promises; they will be tested and tuned before Act II.</p><div class="pathgrid">${paths.map(p=>`<section class="pathcard"><h3>${p.name}</h3><p class="muted small">${p.tone}</p><b class="goodlabel">Potential advantages</b><ul>${p.good.map(x=>`<li>${x}</li>`).join("")}</ul><b class="costlabel">Potential costs</b><ul>${p.cost.map(x=>`<li>${x}</li>`).join("")}</ul></section>`).join("")}</div><div class="notice">Act I rule: viewing these terms does not change your settlement. No allegiance, independence declaration, treaty, or kingdom interaction is available until Act II.</div><button id="closePolitics" style="width:100%">Return to settlement</button>`;
+ back.style.display="flex";
+ $("closePolitics").onclick=closeModal;
+}
+function closeModal(){ $("modalback").style.display="none"}
+function newGame(){
+ s=makeState();logs=[];lastFeedback=[];selected=null;build=null;paused=false;$("pauseBtn").textContent="Pause";log("A small settlement has taken root on the frontier. Secure food, housing and a future.");render();
+}
+function save(){try{localStorage.setItem("threeKingdomsAct1",JSON.stringify({s,logs}));log("Settlement saved in this browser.");}catch(e){log("Save failed: browser storage may be unavailable.")}}
+function load(){try{
+ let v=JSON.parse(localStorage.getItem("threeKingdomsAct1"));if(!v){log("No local save found.");return}
+ const candidate=v.s;
+ if(!candidate||!Array.isArray(candidate.tiles)||candidate.tiles.length!==W*H||!candidate.resources||!candidate.buildings||typeof candidate.pop!=="number"||typeof candidate.day!=="number"){
+  log("The saved settlement is incomplete or incompatible; the current game was left unchanged.");return;
+ }
+ s=candidate;logs=Array.isArray(v.logs)?v.logs:[];selected=null;build=null;log("Saved settlement loaded.");render();
+ }catch(e){log("Could not load the saved settlement; the current game was left unchanged.")}}
+function init(){
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+ $("cancelBuild").onclick=()=>{build=null;renderBuilds();$("buildStatus").textContent=""};
+ $("pauseBtn").onclick=()=>{paused=!paused;$("pauseBtn").textContent=paused?"Resume":"Pause"};
+ $("speedBtn").onclick=()=>{speed=speed===1?2:speed===2?4:1;$("speedBtn").textContent="Speed ×"+speed;restartTimer()};
+ $("saveBtn").onclick=save;$("loadBtn").onclick=load;$("viewPolitics").onclick=showPolitics;$("newBtn").onclick=()=>{if(confirm("Start a new settlement? This replaces the current unsaved game."))newGame()};
+ $("modalback").onclick=e=>{if(e.target.id==="modalback")closeModal()};
+ newGame();restartTimer();
+}
+function restartTimer(){if(interval)clearInterval(interval);interval=setInterval(()=>{for(let i=0;i<speed;i++)tick()},2200)}
+init();
+})();
+</script>
+</body>
+</html>
